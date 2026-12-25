@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Can You Do It</title>
+<meta name="claude:search" content="Can You Do It is a playable 3D carnival game: aim with a dotted line, throw balls and knock stacked cans off their stands with real physics. It has 40 levels across five fairgrounds plus endless extra levels, tickets for ball, can, trail and stall looks, and gems for fireballs, cannonballs, black holes and upgrades. Bright fairground look with a red striped stall. Also known as a can knockdown, milk bottle toss or tin can alley game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&family=Titan+One&display=swap">
+<style>
+:root{color-scheme:light;--red:#d8322b;--dark:#8f1712;--cream:#fff4e0;--ink:#2b1412;--sun:#ffc928;--sea:#0f7f94;--gem:#1287b5}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:#7fd0ea;color:var(--ink);font:500 16px/1.4 Outfit,system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+h1,h2,h3,.big,button,.num{font-family:"Titan One",Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button{font-size:18px;color:var(--ink);background:var(--cream);border:0;border-radius:14px;padding:12px 18px;min-height:48px;box-shadow:0 5px 0 #0004;cursor:pointer;touch-action:manipulation}
+button:active{transform:translateY(4px);box-shadow:0 1px 0 #0004}
+button:focus-visible,input:focus-visible{outline:4px solid var(--sun);outline-offset:2px}
+button.go{background:var(--sun)}button.red{background:var(--red);color:#fff}button:disabled{opacity:.5}
+svg{width:1.15em;height:1.15em;vertical-align:-.2em;flex:none}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.layer{position:fixed;inset:0;pointer-events:none;padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));display:flex;flex-direction:column}
+.layer>*{pointer-events:auto}
+</style></head><body>
+<canvas id="view" aria-label="3D stall with stacked cans. Drag to aim and let go to throw. Arrow keys aim, space throws."></canvas>
+
+<style>
+#load{background:var(--red) repeating-conic-gradient(from 0deg at 50% 118%,#0000 0 6deg,#ffffff1c 6deg 12deg);align-items:center;justify-content:center;gap:22px;color:var(--cream);text-align:center;z-index:9}
+#load h1{font-size:clamp(52px,17vw,104px)}#load .bar{width:min(280px,70vw);height:16px;border-radius:9px;background:var(--dark);overflow:hidden}#load i{display:block;height:100%;width:8%;background:var(--sun);transition:width .3s}
+</style>
+<div id="load" class="layer"><h1>Can You<br>Do It</h1><div class="bar"><i id="bar"></i></div><p id="ltxt" style="margin:0">Setting up the stall</p></div>
+
+<style>
+.purse{display:flex;gap:8px;align-items:center}
+.pill{display:flex;align-items:center;gap:7px;background:var(--cream);border-radius:22px;padding:7px 13px 7px 9px;font:400 17px/1.2 "Titan One",Impact,sans-serif;box-shadow:0 3px 0 #0003}
+.pill svg{width:22px;height:22px}.pill.pop{animation:pop .3s}@keyframes pop{50%{transform:scale(1.18)}}
+.icon{padding:0;width:46px;min-height:46px;display:grid;place-items:center;flex:none}.icon svg{width:24px;height:24px}
+.sp{flex:1}
+#home h1{color:var(--cream);font-size:clamp(58px,18vw,112px);line-height:.88;text-align:center;margin-top:3vh;text-shadow:0 3px 0 var(--red),0 6px 0 var(--red),0 9px 0 var(--dark),0 12px 0 var(--dark);transform:rotate(-3deg);pointer-events:none}
+#home .play{font-size:28px;padding:18px 26px;width:min(420px,100%);align-self:center;box-shadow:0 7px 0 #a56d00}
+#home .play small{display:block;font:500 15px/1.3 Outfit,sans-serif;margin-top:3px}
+.row{display:flex;gap:10px;width:min(420px,100%);align-self:center;margin-top:16px}.row button{flex:1;padding:10px 6px;font-size:15px;display:flex;flex-direction:column;align-items:center;gap:5px}.row svg{width:27px;height:27px}
+</style>
+<div id="home" class="layer" hidden>
+  <div class="purse"><span class="pill" data-tickets></span><span class="pill" data-gems></span><span class="sp"></span><button class="icon red" id="devbtn" aria-label="Developer mode" hidden></button><button class="icon" id="setbtn" aria-label="Settings"></button></div>
+  <h1>Can You<br>Do It</h1><span class="sp" style="pointer-events:none"></span>
+  <button class="go play" id="play"></button>
+  <div class="row"><button id="tolevels"></button><button id="tolooks"></button><button id="topower"></button></div>
+</div>
+
+<style>
+#hud{pointer-events:none}#hud>*{pointer-events:none}#hud button{pointer-events:auto}
+.top{display:flex;gap:8px;align-items:flex-start}.top .col{display:flex;flex-direction:column;gap:8px;align-items:flex-start}.top .col.r{align-items:flex-end}
+#lvl{font-size:19px}#wind svg{width:30px;height:20px}
+#hint{align-self:center;text-align:center;background:var(--ink);color:var(--cream);border-radius:14px;padding:10px 16px;margin-top:10px;max-width:330px}
+#pows{display:flex;justify-content:center;gap:8px}#pows button{position:relative;width:58px;min-height:58px;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--cream);border:4px solid #fff0}
+#pows button svg{width:32px;height:32px}#pows button.on{border-color:var(--ink);background:var(--sun)}#pows button.lock{background:#fff4e0a8}#pows button.lock svg:first-child{opacity:.45}
+#pows b{position:absolute;right:-5px;top:-6px;min-width:23px;height:23px;border-radius:12px;background:var(--red);color:#fff;font:400 13px/23px "Titan One",sans-serif;text-align:center;padding:0 5px}#pows .lock b{background:var(--gem);display:flex;gap:2px;align-items:center}#pows .lock b svg{width:12px;height:12px;opacity:1}
+#fly{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:3}#fly span{position:absolute;font:400 24px/1 "Titan One",sans-serif;color:#fff;text-shadow:0 2px 0 var(--ink),0 0 6px var(--ink);transform:translate(-50%,-50%);animation:up .9s ease-out forwards;white-space:nowrap}
+#fly span.c{font-size:36px;color:var(--sun)}@keyframes up{to{transform:translate(-50%,-190%);opacity:0}}
+</style>
+<div id="hud" class="layer" hidden>
+  <div class="top"><button class="icon" id="pause" aria-label="Pause"></button><div class="col"><span class="pill" id="lvl"></span><span class="pill" id="wind" hidden></span></div><span class="sp"></span><div class="col r"><span class="pill" id="balls"></span><span class="pill" id="cans"></span></div></div>
+  <div id="hint" hidden></div><span class="sp"></span><div id="pows"></div>
+</div>
+<div id="fly" aria-live="off"></div>
+
+<style>
+.sheet{background:#2b141299;z-index:4;align-items:center;justify-content:center;pointer-events:auto}
+.card{background:var(--cream);border-radius:24px;padding:22px 20px;width:min(400px,100%);max-height:100%;overflow-y:auto;text-align:center;touch-action:pan-y;display:flex;flex-direction:column;gap:14px;box-shadow:0 9px 0 #0004}
+.card button:not(.go){background:#fff;box-shadow:0 5px 0 #e3cca3}.card h2{font-size:34px}.card p{margin:0}.card button{width:100%}.two{display:flex;gap:10px}.two button{flex:1;font-size:17px;padding-inline:8px}
+.stars{display:flex;justify-content:center;gap:6px}.stars svg{width:66px;height:66px;color:#dcc9a8}.stars svg:nth-child(2){margin-top:-10px;width:78px;height:78px}.stars svg.on{color:#f7b100;animation:star .45s backwards}@keyframes star{from{transform:scale(2.6) rotate(50deg);opacity:0}}
+button.auto{position:relative;overflow:hidden}button.auto i{position:absolute;inset:0 auto 0 0;width:0;background:#ff9f1c}button.auto span{position:relative}.won{display:flex;justify-content:center;gap:22px;font-size:30px}.won span{display:flex;gap:8px;align-items:center}.won svg{width:34px;height:34px}
+.boxes{display:flex;gap:10px}.card .boxes button:not(.go){background:var(--red);box-shadow:0 5px 0 var(--dark)}.card .boxes button:disabled{opacity:1}.card .boxes button:disabled:not(.hit){background:#f1dcb8;color:var(--ink);box-shadow:none}.card .boxes button{flex:1;padding:8px 2px 10px;background:var(--red);color:#fff;font-size:20px;display:flex;flex-direction:column;align-items:center;gap:4px}.boxes button svg{width:50px;height:50px}.card .boxes button.hit:not(.go){background:var(--sun);color:var(--ink);box-shadow:0 5px 0 #a56d00}
+.set{display:flex;align-items:center;justify-content:space-between;text-align:left;gap:12px}.card .set button{width:auto;min-width:112px;flex:none;font-size:16px}
+</style>
+<div id="over" class="layer sheet" hidden><div class="card" id="card"></div></div>
+
+<style>
+.page{background:var(--cream);z-index:5;pointer-events:auto;padding-inline:0;padding-bottom:0}
+.page header{display:flex;align-items:center;gap:10px;padding:0 14px 12px}.page h2{font-size:clamp(20px,6vw,26px);flex:1}
+.page header .pill{background:#fff;box-shadow:none}
+.body{flex:1;overflow-y:auto;touch-action:pan-y;padding:4px 14px 34px;-webkit-overflow-scrolling:touch}.wrap{max-width:760px;margin:auto}
+.tabs{display:flex;gap:6px;padding:0 14px 12px;max-width:788px;width:100%;margin:auto}.tabs button{flex:1;padding:8px 4px;font-size:15px;box-shadow:none;background:#f1dcb8}.tabs button.on{background:var(--red);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+.item{background:#fff;box-shadow:0 4px 0 #ecd6b0;padding:8px 6px 10px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:15px}.item canvas,.item .sw{width:84px;height:84px;border-radius:12px}.item em{font:700 14px/1.2 Outfit,sans-serif;display:flex;gap:4px;align-items:center;color:#7a4b3a}.item.on{background:var(--sun);box-shadow:0 4px 0 #c98f00}.item.on em{color:var(--ink)}.item.no em{color:#a08673}
+.pow{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:4px 12px;align-items:center;background:#fff;border-radius:18px;padding:12px;margin-bottom:10px;box-shadow:0 4px 0 #ecd6b0}.pow canvas,.pow>svg{width:64px;height:64px;grid-row:span 2}.pow>svg{padding:12px;color:var(--red)}.pow h3{font-size:19px;align-self:end}.pow p{margin:0;font-size:15px;line-height:1.3;align-self:start}.pow button{grid-row:1/3;grid-column:3;font-size:17px;padding:10px 12px;background:#9fe3f5}.pow button svg{margin-right:3px}
+.pips{display:inline-flex;gap:4px;margin-left:8px;vertical-align:3px}.pips i{width:10px;height:10px;border-radius:5px;background:#ead6b5}.pips i.on{background:var(--red)}
+.body h3.sec{font-size:20px;margin:18px 0 4px}.body p.sub{margin:0 0 10px}
+.lv{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:9px}.lv button{padding:9px 0 7px;font-size:22px;background:#fff;box-shadow:0 4px 0 #ecd6b0;display:flex;flex-direction:column;align-items:center;gap:3px}.lv button.boss{background:var(--red);color:#fff}.lv button.now{background:var(--sun)}.lv button:disabled{background:#f1dcb8;color:#a48766;opacity:1;box-shadow:none}.lv span{display:flex;gap:1px}.lv svg{width:15px;height:15px;color:#dccbad}.lv svg.on{color:#f7a800}.lv .boss svg.on{color:var(--sun)}.lv .boss svg{color:#a5201b}
+.dev{display:grid;grid-template-columns:1fr 1fr;gap:10px}.dev button{background:#fff;font-size:16px;padding:12px 8px}.dev button.go{background:var(--sun)}.dev button.red{background:var(--red)}.dev button.on{background:#7fe0a5}.dev .full{grid-column:1/-1}.jump{display:flex;gap:10px}.jump input{flex:1;font:700 18px Outfit,sans-serif;border:3px solid #ead6b5;border-radius:14px;padding:8px 14px;background:#fff;color:var(--ink);user-select:text;-webkit-user-select:text}
+</style>
+<div id="page" class="layer page" hidden><header><button class="icon red" id="back" aria-label="Back"></button><h2 id="ptitle"></h2><span class="pill" data-tickets></span><span class="pill" data-gems></span></header><div class="tabs" id="tabs" hidden></div><div class="body"><div class="wrap" id="pbody"></div></div></div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","rapier":"https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.14.0/rapier.es.js"}}</script>
+<script type="module">
+const bar = document.getElementById('bar'), txt = document.getElementById('ltxt'), at = (p, t) => { bar.style.width = p + '%'; txt.textContent = t; };
+try {
+  at(15, 'Setting up the stall'); await import('three');
+  at(45, 'Weighing the cans'); const R = (await import('rapier')).default; await R.init();
+  at(75, 'Painting the labels'); const { start } = await import('./main.js');
+  await Promise.race([Promise.all([document.fonts.load('40px "Titan One"'), document.fonts.load('500 16px Outfit')]).catch(() => {}), new Promise(r => setTimeout(r, 2500))]);
+  const go = d => start(R, d); const h = window.claude?.hot; h?.ready ? h.ready(go) : go(h?.data);
+} catch (e) { console.error(e); at(100, 'The game could not load. Check your connection and open it again. (' + (e?.message || e) + ')'); }
+</script>
+</body></html>
