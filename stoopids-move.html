@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Moving your Stoopids game</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#2a1a4a;color:#fff;font:800 18px/1.4 system-ui,sans-serif;text-align:center}a{color:#b8f031}</style>
+</head>
+<body>
+<p>Carrying your game over...<br><a href="https://playstoopids.com/">Go to Stoopids</a></p>
+<!-- stoopids-move-ok
+     Stoopids moved from masterdream151.github.io/stoopids to playstoopids.com. Saves belong to the web address they were made on,
+     so the new site sends each player here once to pick theirs up. Nothing links to this page, and it has nothing to do with Can You Do It.
+     It only ever sends a save to playstoopids.com, and it never moves a login. -->
+<script>
+(() => {
+  const home = 'https://playstoopids.com/', n = (location.hash.match(/^#([a-z0-9]{8,40})$/) || [])[1];
+  if (!n) return location.replace(home);
+  let out = '0';
+  try {
+    const g = k => localStorage.getItem(k), save = g('stoopids1');
+    if (save) out = btoa(unescape(encodeURIComponent(JSON.stringify({ save, alias: g('stoopidsalias'), sync: g('stoopidssync'), guest: g('stoopidsguest'), age: g('stoopids18'), acct: g('stoopidsacct') ? 1 : 0 })))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  } catch (e) {}
+  location.replace(home + '#m=' + n + '.' + out);
+})();
+</script>
+</body>
+</html>
